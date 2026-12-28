@@ -308,7 +308,7 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
           <button
             type="button"
             onClick={handleDelete}
-            className="absolute right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-destructive/10 hover:bg-destructive text-destructive hover:text-destructive-foreground p-1 rounded-md text-xs cursor-pointer border border-destructive/20"
+            className="absolute right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-destructive/10 hover:bg-destructive text-destructive hover:text-white p-1 rounded-md text-xs cursor-pointer border border-destructive/20"
             aria-label="Delete page break"
           >
             <Trash2 className="h-3.5 w-3.5" />

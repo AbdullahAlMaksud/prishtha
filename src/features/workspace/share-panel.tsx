@@ -344,7 +344,7 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
               {copied ? <Check /> : <Link2 />}
             </ToolButton>
             <ToolButton
-              className="reader-edit"
+              className="primary reader-edit"
               onClick={editCopy}
               disabled={!!warning}
               aria-label="Edit a copy"
@@ -406,12 +406,15 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
               <input type="password" autoComplete="off" required maxLength={90} className="wide" />
             </label>
             {keyError && <p role="alert">{keyError}</p>}
-            <button type="submit">Open document</button>
+            <button type="submit" className="primary">
+              Open document
+            </button>
           </form>
         ) : error ? (
           <div className="reader-message">
             <p role="alert">{error}</p>
             <button
+              className="primary"
               onClick={() => {
                 setError("");
                 setRetry((n) => n + 1);

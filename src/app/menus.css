@@ -345,17 +345,10 @@ dialog:has(.info-copy) section > header {
 }
 .workspace .reader-bar .reader-edit,
 .reader-message button {
-  background: var(--accent);
-  color: var(--panel);
   height: 38px;
   font-weight: 600;
   padding-inline: 15px;
   border-radius: 11px;
-}
-.workspace .reader-bar .reader-edit:hover,
-.reader-message button:hover {
-  opacity: 0.9;
-  background: var(--accent);
 }
 .reader-progress {
   position: absolute;

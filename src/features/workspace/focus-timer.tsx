@@ -182,7 +182,7 @@ export function FocusTimer({ clock, plan, setClock }: Props) {
             >
               <RotateCcw />
             </button>
-            <button className="play-timer" onClick={() => action("toggle")}>
+            <button className="primary play-timer" onClick={() => action("toggle")}>
               {paused ? <Play /> : <Pause />}
               {paused ? "Resume" : "Pause"}
             </button>

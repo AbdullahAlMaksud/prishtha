@@ -438,10 +438,18 @@ dialog {
   min-width: 36px;
   height: 36px;
 }
-.workspace :is(nav, dialog, .warning) button:hover,
+.workspace :is(nav, dialog, .warning) button:where(:enabled):hover,
 .workspace button[aria-pressed="true"] {
   background: var(--tint);
   color: var(--accent);
+}
+.workspace button.primary {
+  background: var(--accent);
+  color: var(--panel);
+}
+.workspace button.primary:enabled:hover {
+  background: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  color: var(--panel);
 }
 .workspace :is(nav, dialog) svg {
   width: 18px;
@@ -784,12 +792,7 @@ dialog textarea {
 }
 .workspace dialog button.primary {
   padding: 0 16px;
-  background: var(--accent);
-  color: var(--panel);
   height: 42px;
-}
-.workspace dialog button.primary:hover {
-  opacity: 0.9;
 }
 .sample {
   max-height: 24vh;

@@ -231,12 +231,7 @@
 }
 .clock-controls button.play-timer {
   width: 100px;
-  background: var(--accent);
-  color: var(--panel);
   font-weight: 600;
-}
-.clock-controls button.play-timer:hover {
-  opacity: 0.9;
 }
 .focus-clock.mini {
   --clock-width: 150px;
