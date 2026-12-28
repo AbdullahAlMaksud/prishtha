@@ -1,3 +1,59 @@
+@font-face {
+  font-family: "SolaimanLipi";
+  src: url("/fonts/SolaimanLipi_20-04-07.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Adorsho Lipi";
+  src: url("/fonts/AdorshoLipi_20-07-2007.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hind Siliguri";
+  src: url("/fonts/HindSiliguri-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Anek Bangla";
+  src: url("/fonts/AnekBangla-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Tiro Bangla";
+  src: url("/fonts/TiroBangla-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Baloo Da 2";
+  src: url("/fonts/BalooDa2-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alkatra";
+  src: url("/fonts/Alkatra-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atma";
+  src: url("/fonts/Atma-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Galada";
+  src: url("/fonts/Galada-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Mina";
+  src: url("/fonts/Mina-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "UN Bangla";
+  src: url("/fonts/UNBangla-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
 /* The header and formatting controls are outside the document's scroll area. */
 .workspace {
   display: flex;
@@ -143,10 +199,10 @@
   height: var(--tool-size);
   border-radius: 9px;
 }
-.format-group .block-select {
-  width: calc(var(--insert-slots) * var(--tool-size));
+.format-group .format-select {
+  width: calc(var(--select-slots) * var(--tool-size));
 }
-.workspace .block-select button[data-slot="select-trigger"] {
+.workspace .format-select button[data-slot="select-trigger"] {
   width: 100%;
   justify-content: space-between;
   border-color: var(--line);
@@ -154,7 +210,7 @@
   font-size: 14px;
   box-shadow: none;
 }
-.block-select [data-slot="select-content"],
+.format-select [data-slot="select-content"],
 .color-picker {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -162,16 +218,16 @@
   border-radius: 14px;
   box-shadow: var(--shadow);
 }
-.block-select [data-slot="select-content"] {
+.format-select [data-slot="select-content"] {
   width: min(230px, 90vw);
   max-height: min(380px, var(--radix-select-content-available-height));
 }
-.block-select [data-slot="select-item"] {
+.format-select [data-slot="select-item"] {
   border-radius: 9px;
   cursor: pointer;
   min-height: 36px;
 }
-.block-select [data-slot="select-item"][data-highlighted] {
+.format-select [data-slot="select-item"][data-highlighted] {
   color: var(--accent);
   background: var(--tint);
 }
@@ -228,9 +284,47 @@
   overscroll-behavior: contain;
   padding: 12px;
 }
-.format-extra .block-select {
+.format-extra .format-select {
   width: 100%;
   margin-block: 4px;
+}
+.font-family [data-slot="select-value"] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.font-family [data-slot="select-content"] {
+  width: min(264px, 90vw);
+}
+.font-family [data-slot="select-item"] {
+  font-size: 14px;
+}
+.font-family [data-slot="select-item"] > span:last-child {
+  flex: 1;
+  justify-content: space-between;
+}
+.font-family [lang="bn"] {
+  font-size: 18px;
+}
+.format-select.font-size {
+  display: flex;
+  align-items: center;
+}
+.format-group .font-size {
+  width: calc(var(--size-slots) * var(--tool-size));
+}
+.workspace .font-size button[data-slot="select-trigger"] {
+  padding-inline: 5px;
+  justify-content: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.font-size [data-slot="select-content"] {
+  width: 150px;
+}
+.format-grid {
+  align-items: center;
 }
 @media (max-width: 690px) {
   .workspace {

@@ -1,9 +1,8 @@
-import { useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import * as Popover from "@radix-ui/react-popover";
-import { $getSelectionStyleValueForProperty, $patchStyleText } from "@lexical/selection";
+import { $getSelectionStyleValueForProperty } from "@lexical/selection";
 import {
-  $getRoot,
   $getSelection,
   $isRangeSelection,
   $setSelection,
@@ -24,7 +23,9 @@ import {
   Highlighter,
   ImageIcon,
   MessageSquare,
+  Minus,
   Palette,
+  Plus,
   Scissors,
   SquareSigma,
   StickyNote,
@@ -39,7 +40,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { $insertCustomBlock } from "@/features/rich-text-editor/insert-block";
-import { ToolHint } from "@/features/workspace/tool-hint";
+import {
+  $applyTextStyle,
+  $fontValue,
+  $inheritedSize,
+  $stepFontSize,
+  DEFAULT_FONT,
+  FONT_FAMILIES,
+  FONT_SIZES,
+  MAX_FONT_SIZE,
+  MIN_FONT_SIZE,
+  type FontProperty,
+} from "@/features/rich-text-editor/font-format";
+import { ToolButton, ToolHint } from "@/features/workspace/tool-hint";
 
 const BLOCK_OPTIONS = [
   ["image", "Image", ImageIcon],
@@ -84,14 +97,38 @@ const SWATCHES = [
   ["Blush", "#ffdaec"],
 ] as const;
 
-export type Picker = "color" | "background-color" | "insert";
+export type Picker = "color" | "background-color" | "insert" | FontProperty;
 interface IFormatPickerProps {
   id: Picker;
-  editor: RefObject<LexicalEditor | null>;
+  editor: LexicalEditor | null;
+  defaultSize: number;
   closeMore: () => void;
 }
 
-export function FormatPicker({ id, editor, closeMore }: IFormatPickerProps) {
+function useSelectedFont(editor: LexicalEditor | null, id: Picker, defaultSize: number) {
+  const [font, setFont] = useState(DEFAULT_FONT);
+  const [baseSize, setBaseSize] = useState(defaultSize);
+  useLayoutEffect(() => {
+    if (!editor || (id !== "font-size" && id !== "font-family")) return;
+    const sync = () =>
+      editor.read(() => {
+        const selection = $getSelection();
+        setFont($fontValue(selection, id));
+        if (id === "font-size")
+          setBaseSize(
+            $isRangeSelection(selection)
+              ? $inheritedSize(selection.anchor.getNode(), defaultSize)
+              : defaultSize
+          );
+      });
+    sync();
+    return editor.registerUpdateListener(sync);
+  }, [editor, id, defaultSize]);
+  return { font, baseSize };
+}
+
+export function FormatPicker({ id, editor, defaultSize, closeMore }: IFormatPickerProps) {
+  const { font, baseSize } = useSelectedFont(editor, id, defaultSize);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [current, setCurrent] = useState("");
   const saved = useRef<RangeSelection | null>(null);
@@ -101,10 +138,10 @@ export function FormatPicker({ id, editor, closeMore }: IFormatPickerProps) {
   function onOpenChange(open: boolean) {
     if (!open) return;
     pending.current = null;
-    editor.current?.getEditorState().read(() => {
+    editor?.getEditorState().read(() => {
       const selection = $getSelection();
       saved.current = $isRangeSelection(selection) ? selection.clone() : null;
-      if (id !== "insert")
+      if (id === "color" || id === "background-color")
         setCurrent(selection ? $getSelectionStyleValueForProperty(selection, id) : "");
     });
   }
@@ -112,12 +149,10 @@ export function FormatPicker({ id, editor, closeMore }: IFormatPickerProps) {
   function choose(value: string | null) {
     pending.current = () => {
       if (saved.current) $setSelection(saved.current);
-      else if (!$getSelection()) $getRoot().selectEnd();
       if (id === "insert") {
         if (value) $insertCustomBlock(value);
       } else {
-        const selection = $getSelection();
-        if (selection) $patchStyleText(selection, { [id]: value });
+        $applyTextStyle({ [id]: value === DEFAULT_FONT ? null : value });
       }
     };
   }
@@ -127,13 +162,79 @@ export function FormatPicker({ id, editor, closeMore }: IFormatPickerProps) {
     if (!action) return;
     event.preventDefault();
     pending.current = null;
-    editor.current?.update(action, { tag: HISTORY_PUSH_TAG });
+    editor?.update(action, { tag: HISTORY_PUSH_TAG });
     closeMore();
+  }
+
+  if (id === "font-family" || id === "font-size") {
+    const size = id === "font-size";
+    const label = size ? "Font size" : "Font family";
+    const pixels = font === DEFAULT_FONT ? baseSize : parseFloat(font);
+    const family = FONT_FAMILIES.find(([, value]) => value === font)?.[0];
+    const caption = size ? pixels || "—" : font === DEFAULT_FONT ? "Default" : family || "Mixed";
+    function step(delta: number) {
+      editor?.update(() => $stepFontSize(delta, defaultSize), { tag: HISTORY_PUSH_TAG });
+    }
+    const select = (
+      <Select value={font} onOpenChange={onOpenChange} onValueChange={choose}>
+        <SelectTrigger aria-label={label} title={size ? "Font size (px)" : family || label}>
+          <SelectValue placeholder={size ? "—" : "Mixed"}>{caption}</SelectValue>
+        </SelectTrigger>
+        <SelectContent
+          container={container}
+          align="start"
+          sideOffset={4}
+          collisionPadding={10}
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
+          <SelectItem value={DEFAULT_FONT}>
+            {size ? `Default (${baseSize} px)` : "Default"}
+          </SelectItem>
+          {size
+            ? FONT_SIZES.map((n) => (
+                <SelectItem key={n} value={n + "px"}>
+                  {n} px
+                </SelectItem>
+              ))
+            : FONT_FAMILIES.map(([name, family]) => (
+                <SelectItem key={name} value={family} textValue={name}>
+                  {name}
+                  <span aria-hidden="true" lang="bn" style={{ fontFamily: family }}>
+                    বাংলা
+                  </span>
+                </SelectItem>
+              ))}
+        </SelectContent>
+      </Select>
+    );
+    return (
+      <div className={`format-select ${id}`} ref={setContainer}>
+        {size && (
+          <ToolButton
+            aria-label="Decrease font size"
+            disabled={pixels <= MIN_FONT_SIZE}
+            onClick={() => step(-1)}
+          >
+            <Minus />
+          </ToolButton>
+        )}
+        {select}
+        {size && (
+          <ToolButton
+            aria-label="Increase font size"
+            disabled={pixels >= MAX_FONT_SIZE}
+            onClick={() => step(1)}
+          >
+            <Plus />
+          </ToolButton>
+        )}
+      </div>
+    );
   }
 
   if (id === "insert")
     return (
-      <div className="block-select" ref={setContainer}>
+      <div className="format-select" ref={setContainer}>
         <Select value="" onOpenChange={onOpenChange} onValueChange={choose}>
           <SelectTrigger aria-label="Insert block">
             <SelectValue placeholder="Insert block" />

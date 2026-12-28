@@ -65,7 +65,7 @@ export default function Home() {
   const [exporting, setExporting] = useState(false);
 
   const paper = useRef<HTMLDivElement>(null);
-  const editor = useRef<LexicalEditor | null>(null);
+  const [editor, setEditor] = useState<LexicalEditor | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const [initialTask, setInitialTask] = useState<Task>("Fix spelling");
@@ -110,7 +110,7 @@ export default function Home() {
   const words = draft.text.match(/\S+/gu)?.length ?? 0;
   const count = Array.from(draft.text).length;
   function editors() {
-    return { body: body.current, markdown: view.current, rich: editor.current };
+    return { body: body.current, markdown: view.current, rich: editor };
   }
   function show(name: string) {
     setScope(undefined);
@@ -236,6 +236,7 @@ export default function Home() {
           key={draft.mode}
           mode={draft.mode}
           editor={editor}
+          defaultSize={p.size}
           markdown={markdown}
           collapsed={!!p.collapsed?.[draft.mode]}
           toggle={() =>
@@ -257,7 +258,7 @@ export default function Home() {
         >
           <div className={draft.text || draft.rich ? "body filled" : "body"} ref={body}>
             {draft.mode === "rich" ? (
-              <RichEditor initial={draft.rich} editorRef={editor} change={edit} />
+              <RichEditor initial={draft.rich} editorRef={setEditor} change={edit} />
             ) : preview ? (
               <Rendered draft={draft} />
             ) : draft.mode === "markdown" ? (

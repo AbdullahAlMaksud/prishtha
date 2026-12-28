@@ -41,7 +41,7 @@ interface IToolbarProps {
       | "Share document"
   ) => void;
   create: () => void;
-  editor: React.RefObject<LexicalEditor | null>;
+  editor: LexicalEditor | null;
   pdf: () => void;
 }
 const icons = { markdown: FileText, simple: TextCursorInput, rich: LetterText };
@@ -158,7 +158,7 @@ export function Toolbar({
             <FileDown />
             Download PDF
           </Menu.Item>
-          <Menu.Item onSelect={() => download(draft, editor.current)}>
+          <Menu.Item onSelect={() => download(draft, editor)}>
             <Download />
             Download .{extensions[draft.mode]}
           </Menu.Item>

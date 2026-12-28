@@ -37,7 +37,8 @@ import type { MarkdownCommand } from "@/features/blocks/format-markdown";
 
 interface IFormatProps {
   mode: "markdown" | "rich";
-  editor: React.RefObject<LexicalEditor | null>;
+  editor: LexicalEditor | null;
+  defaultSize: number;
   markdown: React.RefObject<((command: MarkdownCommand) => void) | null>;
   collapsed: boolean;
   toggle: () => void;
@@ -96,17 +97,17 @@ const alignments = {
 };
 type Tool = Command | keyof typeof alignments | Picker;
 function toolSlots(id: Tool) {
-  return id === "insert" ? 4 : 1;
+  if (id === "font-size") return 3.5;
+  return id === "insert" || id === "font-family" ? 4 : 1;
 }
 
 function toolbarGroups(rich: boolean): Tool[][] {
   const groups: Tool[][] = [
     ["undo", "redo"],
-    rich
-      ? ["bold", "italic", "underline", "strike", "inline"]
-      : ["bold", "italic", "strike", "inline"],
+    rich ? ["bold", "italic", "underline"] : ["bold", "italic", "strike", "inline"],
   ];
-  if (rich) groups.push(["color", "background-color"]);
+  if (rich)
+    groups.push(["font-family", "font-size"], ["strike", "inline", "color", "background-color"]);
   groups.push(
     ["h1", "h2", "h3"],
     ["bullet", "number", "check", "quote"],
@@ -122,7 +123,7 @@ function toolbarGroups(rich: boolean): Tool[][] {
 const RICH_GROUPS = toolbarGroups(true);
 const MARKDOWN_GROUPS = toolbarGroups(false);
 
-export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatProps) {
+export function Format({ mode, editor, defaultSize, markdown, collapsed, toggle }: IFormatProps) {
   const rich = mode === "rich";
   const groups = rich ? RICH_GROUPS : MARKDOWN_GROUPS;
   const [{ visible, overflow }, setLayout] = useState<ReturnType<typeof fitTools<Tool>>>({
@@ -176,8 +177,7 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
   }, [more]);
   function run(action: (e: LexicalEditor) => void) {
     setMore(false);
-    const e = editor.current;
-    if (e) e.focus(() => action(e));
+    if (editor) editor.focus(() => action(editor));
   }
   function tool(id: Tool) {
     if (id === "left" || id === "center" || id === "right" || id === "justify") {
@@ -192,8 +192,22 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
         </ToolButton>
       );
     }
-    if (id === "color" || id === "background-color" || id === "insert")
-      return <FormatPicker key={id} id={id} editor={editor} closeMore={() => setMore(false)} />;
+    if (
+      id === "color" ||
+      id === "background-color" ||
+      id === "insert" ||
+      id === "font-family" ||
+      id === "font-size"
+    )
+      return (
+        <FormatPicker
+          key={id}
+          id={id}
+          editor={editor}
+          defaultSize={defaultSize}
+          closeMore={() => setMore(false)}
+        />
+      );
     const { name, icon: Icon } =
       id === "undo" || id === "redo" || id === "underline"
         ? special[id]
@@ -229,7 +243,12 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
   return (
     <nav
       ref={ref}
-      style={{ "--insert-slots": toolSlots("insert") } as React.CSSProperties}
+      style={
+        {
+          "--select-slots": toolSlots("insert"),
+          "--size-slots": toolSlots("font-size"),
+        } as React.CSSProperties
+      }
       className={"format-bar" + (collapsed ? " collapsed" : "")}
       aria-label={rich ? "Rich text formatting" : "Markdown formatting"}
       onMouseDown={(e) => {

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useImperativeHandle, useLayoutEffect } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { CodeNode, CodeHighlightNode } from "@lexical/code";
 import { TableNode, TableRowNode, TableCellNode } from "@lexical/table";
@@ -12,7 +12,6 @@ import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
 import { ListPlugin } from "@lexical/react/LexicalListPlugin";
 import { LinkPlugin } from "@lexical/react/LexicalLinkPlugin";
-import { EditorRefPlugin } from "@lexical/react/LexicalEditorRefPlugin";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { HeadingNode, QuoteNode } from "@lexical/rich-text";
 import { ListNode, ListItemNode } from "@lexical/list";
@@ -31,8 +30,9 @@ import { SlashMenu } from "@/features/rich-text-editor/slash-menu";
 
 // A second key can arrive before the browser reports selectionchange after Home or End.
 // Use the visible caret so Enter or Delete cannot erase a previously selected range.
-function SyncCaret() {
+function EditorBindings({ editorRef }: Pick<IRichEditorProps, "editorRef">) {
   const [editor] = useLexicalComposerContext();
+  useImperativeHandle(editorRef, () => editor, [editor]);
   useLayoutEffect(
     () =>
       editor.registerCommand(
@@ -60,7 +60,7 @@ function SyncCaret() {
 }
 interface IRichEditorProps {
   initial?: string;
-  editorRef: React.RefObject<LexicalEditor | null>;
+  editorRef: React.Ref<LexicalEditor>;
   change: (value: { rich: string; text: string }) => void;
 }
 export function RichEditor({ initial, editorRef, change }: IRichEditorProps) {
@@ -96,13 +96,12 @@ export function RichEditor({ initial, editorRef, change }: IRichEditorProps) {
         ErrorBoundary={LexicalErrorBoundary}
       />
       <HistoryPlugin />
-      <SyncCaret />
+      <EditorBindings editorRef={editorRef} />
       <ListPlugin />
       <CheckListPlugin />
       <TablePlugin />
       <LinkPlugin />
       <SlashMenu />
-      <EditorRefPlugin editorRef={editorRef} />
       <OnChangePlugin
         ignoreSelectionChange
         ignoreHistoryMergeTagChange={false}
