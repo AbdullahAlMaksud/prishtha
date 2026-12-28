@@ -9,6 +9,7 @@ import {
   $isTextNode,
   getStyleObjectFromCSS,
   type BaseSelection,
+  type LexicalEditor,
   type LexicalNode,
 } from "lexical";
 
@@ -56,6 +57,25 @@ export function $inheritedSize(node: LexicalNode, defaultSize: number) {
   const heading = $getNearestNodeOfType(node, HeadingNode);
   const element = heading && $getEditor().getElementByKey(heading.getKey());
   return element ? Math.round(parseFloat(getComputedStyle(element).fontSize)) : defaultSize;
+}
+
+export function observeSelectedFont(
+  editor: LexicalEditor,
+  property: FontProperty,
+  defaultSize: number,
+  onChange: (font: string, baseSize: number) => void
+) {
+  const sync = () => {
+    const selection = $getSelection();
+    const baseSize =
+      property === "font-size" && $isRangeSelection(selection)
+        ? $inheritedSize(selection.anchor.getNode(), defaultSize)
+        : defaultSize;
+    onChange($fontValue(selection, property), baseSize);
+  };
+  // editor.read() flushes pending focus callbacks during an update, toggling formats twice.
+  editor.getEditorState().read(sync, { editor });
+  return editor.registerUpdateListener(({ editorState }) => editorState.read(sync, { editor }));
 }
 
 export function $applyTextStyle(patch: Parameters<typeof $patchStyleText>[1]) {

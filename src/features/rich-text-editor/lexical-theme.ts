@@ -31,7 +31,6 @@ export const lexicalTheme = {
     italic: "italic",
     underline: "underline",
     strikethrough: "line-through",
-    underlineStrikethrough: "underline line-through",
-    code: "bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-mono text-sm border border-border/40",
+    underlineStrikethrough: "[text-decoration-line:underline_line-through]",
   },
 };

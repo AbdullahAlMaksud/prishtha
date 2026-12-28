@@ -547,6 +547,10 @@ textarea.writing {
 .rich li {
   font: inherit;
 }
+/* Lexical puts user styles on <code>. Its inner text must inherit those choices. */
+.rich code[data-lexical-text] {
+  @apply bg-primary/10 text-primary px-1.5 py-0.5 rounded-md font-mono text-sm border border-border/40;
+}
 .prose {
   padding-bottom: 100px;
 }

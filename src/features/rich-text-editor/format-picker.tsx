@@ -42,14 +42,13 @@ import {
 import { $insertCustomBlock } from "@/features/rich-text-editor/insert-block";
 import {
   $applyTextStyle,
-  $fontValue,
-  $inheritedSize,
   $stepFontSize,
   DEFAULT_FONT,
   FONT_FAMILIES,
   FONT_SIZES,
   MAX_FONT_SIZE,
   MIN_FONT_SIZE,
+  observeSelectedFont,
   type FontProperty,
 } from "@/features/rich-text-editor/font-format";
 import { ToolButton, ToolHint } from "@/features/workspace/tool-hint";
@@ -110,19 +109,10 @@ function useSelectedFont(editor: LexicalEditor | null, id: Picker, defaultSize: 
   const [baseSize, setBaseSize] = useState(defaultSize);
   useLayoutEffect(() => {
     if (!editor || (id !== "font-size" && id !== "font-family")) return;
-    const sync = () =>
-      editor.read(() => {
-        const selection = $getSelection();
-        setFont($fontValue(selection, id));
-        if (id === "font-size")
-          setBaseSize(
-            $isRangeSelection(selection)
-              ? $inheritedSize(selection.anchor.getNode(), defaultSize)
-              : defaultSize
-          );
-      });
-    sync();
-    return editor.registerUpdateListener(sync);
+    return observeSelectedFont(editor, id, defaultSize, (value, size) => {
+      setFont(value);
+      setBaseSize(size);
+    });
   }, [editor, id, defaultSize]);
   return { font, baseSize };
 }

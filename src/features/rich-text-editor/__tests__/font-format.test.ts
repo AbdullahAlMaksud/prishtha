@@ -4,6 +4,7 @@ import {
   $createTextNode,
   $getRoot,
   $getSelection,
+  $isRangeSelection,
   createEditor,
 } from "lexical";
 import { describe, expect, it } from "vitest";
@@ -14,6 +15,7 @@ import {
   $stepFontSize,
   DEFAULT_FONT,
   FONT_FAMILIES,
+  observeSelectedFont,
 } from "@/features/rich-text-editor/font-format";
 
 function edit(action: () => void) {
@@ -26,6 +28,37 @@ function edit(action: () => void) {
 }
 
 describe("Rich text font formatting", () => {
+  it("applies a toolbar toggle once while the font picker tracks a backward selection", () => {
+    const editor = createEditor();
+    const sizes: string[] = [];
+    const stop = observeSelectedFont(editor, "font-size", 20, (size) => sizes.push(size));
+    editor.update(
+      () => {
+        const text = $createTextNode("আগে বাংলা পরে").setStyle("font-size: 25px;");
+        $getRoot().append($createParagraphNode().append(text));
+        text.select(9, 4);
+      },
+      {
+        discrete: true,
+        // The toolbar dispatches its toggle in the update callback of editor.focus().
+        onUpdate: () =>
+          editor.update(() => {
+            const selection = $getSelection();
+            if ($isRangeSelection(selection)) selection.formatText("strikethrough");
+          }),
+      }
+    );
+    editor.read(() => {
+      expect($getSelection()?.getTextContent()).toBe("বাংলা");
+      const struck = $getRoot()
+        .getAllTextNodes()
+        .filter((node) => node.hasFormat("strikethrough"));
+      expect(struck.map((node) => node.getTextContent())).toEqual(["বাংলা"]);
+    });
+    expect(sizes.at(-1)).toBe("25px");
+    stop();
+  });
+
   it("shows the reset typing size even when the adjacent text has a custom size", () => {
     edit(() => {
       const text = $createTextNode("Hello").setStyle("font-size: 24px;");
