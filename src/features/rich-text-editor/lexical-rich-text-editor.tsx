@@ -27,6 +27,7 @@ import {
 import { lexicalTheme } from "@/features/rich-text-editor/lexical-theme";
 import { CustomBlockNode } from "@/features/rich-text-editor/custom-block-node";
 import { SlashMenu } from "@/features/rich-text-editor/slash-menu";
+import { TableTools } from "@/features/rich-text-editor/table-tools";
 
 // A second key can arrive before the browser reports selectionchange after Home or End.
 // Use the visible caret so Enter or Delete cannot erase a previously selected range.
@@ -99,7 +100,8 @@ export function RichEditor({ initial, editorRef, change }: IRichEditorProps) {
       <EditorBindings editorRef={editorRef} />
       <ListPlugin />
       <CheckListPlugin />
-      <TablePlugin />
+      <TablePlugin hasHorizontalScroll />
+      <TableTools />
       <LinkPlugin />
       <SlashMenu />
       <OnChangePlugin

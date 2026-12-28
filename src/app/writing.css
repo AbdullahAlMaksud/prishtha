@@ -467,6 +467,52 @@
 .workspace .rich table p {
   margin: 0;
 }
+.body .table-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+}
+.body .table-scroll tr:first-of-type > :is(td, th) {
+  width: 96px;
+}
+.body .table-scroll[data-table-active] {
+  margin-bottom: 48px;
+}
+.table-tools {
+  position: absolute;
+  inset-inline: 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+  font-size: 13px;
+  user-select: none;
+}
+.table-tools span {
+  color: var(--muted);
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.table-tools button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px;
+  color: var(--accent);
+  background: var(--tint);
+  border-radius: 9px;
+  font-weight: 600;
+}
+.table-tools button:hover {
+  background: var(--accent);
+  color: var(--panel);
+}
+.table-tools svg {
+  width: 15px;
+  height: 15px;
+}
 .md-grid {
   cursor: text;
 }

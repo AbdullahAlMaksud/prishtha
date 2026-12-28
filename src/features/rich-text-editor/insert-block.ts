@@ -19,11 +19,11 @@ import {
 } from "@lexical/rich-text";
 import { $createListNode, $createListItemNode } from "@lexical/list";
 import { $createCodeNode } from "@lexical/code";
-import { $createTableNodeWithDimensions } from "@lexical/table";
 import { $createHorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
 import { $createLinkNode } from "@lexical/link";
 import { $insertNodeToNearestRootAtCaret } from "@lexical/utils";
 import { $createCustomBlockNode } from "@/features/rich-text-editor/custom-block-node";
+import { $insertTable } from "@/features/rich-text-editor/table-actions";
 import type { Block } from "@/features/blocks/catalog";
 
 function selectText(text: TextNode) {
@@ -48,6 +48,7 @@ export function $insertBlock(block: Block) {
   const selection = $getSelection();
   if (!$isRangeSelection(selection)) return;
   const { id } = block;
+  if (id === "table") return $insertTable();
   const text = $createTextNode("sample" in block ? block.sample : "");
   if ("inline" in block) {
     const id = block.id;
@@ -74,18 +75,7 @@ export function $insertBlock(block: Block) {
       $createListItemNode(id === "check" ? false : undefined).append(text)
     );
   } else if (id === "divider") node = $createHorizontalRuleNode();
-  else if (id === "table") {
-    const table = $createTableNodeWithDimensions(3, 2, { rows: true, columns: false });
-    const header = table.getFirstChild();
-    if ($isElementNode(header)) {
-      header.getChildren().forEach((cell, i) => {
-        if (!$isElementNode(cell)) return;
-        const p = cell.getFirstChild();
-        if ($isParagraphNode(p) && i === 0) p.clear().append(text);
-      });
-    }
-    node = table;
-  } else return $insertCustomBlock(id);
+  else return $insertCustomBlock(id);
 
   const anchor = selection.anchor.getNode();
   const parent = $isElementNode(anchor) ? anchor : anchor.getParentOrThrow();
@@ -96,7 +86,7 @@ export function $insertBlock(block: Block) {
     top.insertAfter(node);
   } else selection.insertNodes([node]);
 
-  if (id === "divider" || id === "table" || id === "code") {
+  if (id === "divider" || id === "code") {
     const next = node.getNextSibling() ?? node.insertAfter($createParagraphNode());
     if (!text.isAttached()) {
       next.selectStart();

@@ -6,6 +6,7 @@ export const lexicalTheme = {
   paragraph: "mb-2 last:mb-0 text-lg leading-relaxed text-foreground",
   quote: "border-l-4 border-primary/40 pl-4 italic text-muted-foreground my-4",
   code: "rich-code",
+  tableScrollableWrapper: "table-scroll",
   heading: {
     h1: "text-3xl font-extrabold text-foreground mb-4 mt-2",
     h2: "text-2xl font-bold text-foreground mb-3 mt-2",

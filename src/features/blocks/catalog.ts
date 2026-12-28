@@ -109,7 +109,7 @@ export const blocks = [
     icon: Table2,
     syntax: "| ",
     sample: "Column 1",
-    end: " | Column 2 |\n| --- | --- |\n| Value | Value |\n| Value | Value |",
+    end: " | Column 2 |\n| --- | --- |\n| Value | Value |",
     tags: "grid টেবিল সারণি",
   },
   {
