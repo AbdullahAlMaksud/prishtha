@@ -1,10 +1,8 @@
 import { ToolButton } from "@/features/workspace/tool-hint";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   $createParagraphNode,
   $getSelection,
-  $isRangeSelection,
-  $insertNodes,
   FORMAT_TEXT_COMMAND,
   FORMAT_ELEMENT_COMMAND,
   UNDO_COMMAND,
@@ -18,7 +16,7 @@ import {
   INSERT_CHECK_LIST_COMMAND,
 } from "@lexical/list";
 import { TOGGLE_LINK_COMMAND } from "@lexical/link";
-import { $setBlocksType, $patchStyleText } from "@lexical/selection";
+import { $setBlocksType } from "@lexical/selection";
 import {
   Underline,
   AlignLeft,
@@ -31,7 +29,7 @@ import {
   ChevronUp,
   Ellipsis,
 } from "lucide-react";
-import { $createCustomBlockNode } from "@/features/rich-text-editor/custom-block-node";
+import { FormatPicker, type Picker } from "@/features/rich-text-editor/format-picker";
 import { $insertBlock } from "@/features/rich-text-editor/insert-block";
 import { blocks } from "@/features/blocks/catalog";
 import { fitTools } from "@/features/rich-text-editor/utils/fit-tools";
@@ -90,38 +88,36 @@ const special = {
   redo: { name: "Redo", icon: Redo2 },
   underline: { name: "Underline", icon: Underline },
 };
-const alignments = [
-  ["left", AlignLeft],
-  ["center", AlignCenter],
-  ["right", AlignRight],
-  ["justify", AlignJustify],
-] as const;
-const extraBlocks = [
-  "image",
-  "pagebreak",
-  "sticky",
-  "date",
-  "columns",
-  "equation",
-  "collapsible",
-  "poll",
-  "excalidraw",
-  "youtube",
-  "figma",
-  "gif",
-  "tweet",
-];
+const alignments = {
+  left: AlignLeft,
+  center: AlignCenter,
+  right: AlignRight,
+  justify: AlignJustify,
+};
+type Tool = Command | keyof typeof alignments | Picker;
+function toolSlots(id: Tool) {
+  return id === "insert" ? 4 : 1;
+}
 
-function toolbarGroups(rich: boolean): Command[][] {
-  return [
+function toolbarGroups(rich: boolean): Tool[][] {
+  const groups: Tool[][] = [
     ["undo", "redo"],
     rich
       ? ["bold", "italic", "underline", "strike", "inline"]
       : ["bold", "italic", "strike", "inline"],
+  ];
+  if (rich) groups.push(["color", "background-color"]);
+  groups.push(
     ["h1", "h2", "h3"],
     ["bullet", "number", "check", "quote"],
-    rich ? ["link", "table"] : ["link", "table", "image"],
-  ];
+    rich ? ["link", "table"] : ["link", "table", "image"]
+  );
+  if (rich) groups.push(["left", "center", "right", "justify"], ["insert"]);
+  groups.push(
+    ["text", "h4", "h5", "h6"],
+    rich ? ["code", "divider", "callout"] : ["code", "divider", "callout", "footnote"]
+  );
+  return groups;
 }
 const RICH_GROUPS = toolbarGroups(true);
 const MARKDOWN_GROUPS = toolbarGroups(false);
@@ -129,7 +125,7 @@ const MARKDOWN_GROUPS = toolbarGroups(false);
 export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatProps) {
   const rich = mode === "rich";
   const groups = rich ? RICH_GROUPS : MARKDOWN_GROUPS;
-  const [{ visible, overflow }, setLayout] = useState<ReturnType<typeof fitTools<Command>>>({
+  const [{ visible, overflow }, setLayout] = useState<ReturnType<typeof fitTools<Tool>>>({
     visible: [],
     overflow: [],
   });
@@ -142,10 +138,14 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
     const fold = bar.querySelector<HTMLButtonElement>(".fold")!;
     const observer = new ResizeObserver(([entry]) => {
       const size = fold.getBoundingClientRect().width;
-      const gap = parseFloat(getComputedStyle(track).columnGap);
-      if (size) setLayout(fitTools(groups, entry.contentRect.width, size, gap));
+      if (!size) return;
+      // Each separator has a flex gap on both sides.
+      const gap = 2 * parseFloat(getComputedStyle(track).columnGap);
+      const layout = fitTools(groups, entry.contentRect.width, size, gap, toolSlots);
+      setLayout(layout);
+      if (!layout.overflow.length) setMore(false);
     });
-    observer.observe(bar);
+    observer.observe(track);
     return () => observer.disconnect();
   }, [collapsed, groups]);
 
@@ -179,7 +179,21 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
     const e = editor.current;
     if (e) e.focus(() => action(e));
   }
-  function tool(id: Command) {
+  function tool(id: Tool) {
+    if (id === "left" || id === "center" || id === "right" || id === "justify") {
+      const Icon = alignments[id];
+      return (
+        <ToolButton
+          key={id}
+          aria-label={"Align " + id}
+          onClick={() => run((e) => e.dispatchCommand(FORMAT_ELEMENT_COMMAND, id))}
+        >
+          <Icon />
+        </ToolButton>
+      );
+    }
+    if (id === "color" || id === "background-color" || id === "insert")
+      return <FormatPicker key={id} id={id} editor={editor} closeMore={() => setMore(false)} />;
     const { name, icon: Icon } =
       id === "undo" || id === "redo" || id === "underline"
         ? special[id]
@@ -215,6 +229,7 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
   return (
     <nav
       ref={ref}
+      style={{ "--insert-slots": toolSlots("insert") } as React.CSSProperties}
       className={"format-bar" + (collapsed ? " collapsed" : "")}
       aria-label={rich ? "Rich text formatting" : "Markdown formatting"}
       onMouseDown={(e) => {
@@ -226,91 +241,26 @@ export function Format({ mode, editor, markdown, collapsed, toggle }: IFormatPro
       ) : (
         <div className="format-track">
           {visible.map((group) => (
-            <div className="format-group" key={group[0]}>
-              {group.map(tool)}
-            </div>
+            <Fragment key={group[0]}>
+              <div className="format-group">{group.map(tool)}</div>
+              <span className="format-separator" />
+            </Fragment>
           ))}
           <div className="format-group">
-            <ToolButton
-              aria-label="More formatting"
-              aria-expanded={more}
-              onClick={() => setMore(!more)}
-            >
-              <Ellipsis />
-            </ToolButton>
+            {overflow.length > 0 && (
+              <ToolButton
+                aria-label="More formatting"
+                aria-expanded={more}
+                onClick={() => setMore(!more)}
+              >
+                <Ellipsis />
+              </ToolButton>
+            )}
             {fold}
           </div>
           {more && (
             <div className="flyout format-extra">
-              {overflow.length > 0 && <div className="format-grid">{overflow.map(tool)}</div>}
-              <div className="format-grid">
-                {tool("text")}
-                {tool("h4")}
-                {tool("h5")}
-                {tool("h6")}
-                {tool("code")}
-                {tool("divider")}
-                {tool("callout")}
-                {!rich && tool("footnote")}
-              </div>
-              {rich && (
-                <>
-                  <div className="format-grid">
-                    {alignments.map(([alignment, Icon]) => (
-                      <ToolButton
-                        key={alignment}
-                        aria-label={"Align " + alignment}
-                        onClick={() =>
-                          run((e) => e.dispatchCommand(FORMAT_ELEMENT_COMMAND, alignment))
-                        }
-                      >
-                        <Icon />
-                      </ToolButton>
-                    ))}
-                  </div>
-                  <div className="colors">
-                    {["#24785f", "#bc4343", "#c97917", "#536ac2", "#965ab6", ""].map((color) => (
-                      <ToolButton
-                        key={color}
-                        aria-label={color || "Clear color"}
-                        onClick={() =>
-                          run((e) =>
-                            e.update(() => {
-                              const selection = $getSelection();
-                              if ($isRangeSelection(selection))
-                                $patchStyleText(selection, { color: color || null });
-                            })
-                          )
-                        }
-                      >
-                        <span style={{ background: color || "transparent" }}>{!color && "×"}</span>
-                      </ToolButton>
-                    ))}
-                  </div>
-                  <select
-                    aria-label="Insert block"
-                    defaultValue=""
-                    onChange={(event) => {
-                      const type = event.target.value;
-                      run((e) =>
-                        e.update(() =>
-                          $insertNodes([
-                            $createCustomBlockNode(type, { empty: true }),
-                            $createParagraphNode(),
-                          ])
-                        )
-                      );
-                    }}
-                  >
-                    <option disabled value="">
-                      Insert block…
-                    </option>
-                    {extraBlocks.map((type) => (
-                      <option key={type}>{type}</option>
-                    ))}
-                  </select>
-                </>
-              )}
+              <div className="format-grid">{overflow.map(tool)}</div>
             </div>
           )}
         </div>

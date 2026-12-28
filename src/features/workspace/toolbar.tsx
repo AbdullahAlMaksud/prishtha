@@ -11,6 +11,7 @@ import {
   FileDown,
   FileText,
   FolderOpen,
+  List,
   PenLine,
   Plus,
   Printer,
@@ -77,6 +78,14 @@ export function Toolbar({
 
   return (
     <nav className="actions" aria-label="Writing tools">
+      <ToolButton
+        className="header-action"
+        aria-label="My drafts"
+        aria-haspopup="dialog"
+        onClick={() => show("My drafts")}
+      >
+        <List />
+      </ToolButton>
       <ToolButton className="header-action new-draft" aria-label="New draft" onClick={create}>
         <Plus />
       </ToolButton>

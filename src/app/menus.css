@@ -235,6 +235,9 @@ body:has(.workspace.dark) .tool-hint {
   }
 }
 @media (max-width: 400px) {
+  .workspace nav button.header-action {
+    width: 38px;
+  }
   .selection-menu button {
     padding: 0 7px;
     gap: 4px;

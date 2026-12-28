@@ -1,6 +1,8 @@
 import {
+  $caretFromPoint,
   $createParagraphNode,
   $createTextNode,
+  $getRoot,
   $getSelection,
   $isRangeSelection,
   $isElementNode,
@@ -20,11 +22,26 @@ import { $createCodeNode } from "@lexical/code";
 import { $createTableNodeWithDimensions } from "@lexical/table";
 import { $createHorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
 import { $createLinkNode } from "@lexical/link";
+import { $insertNodeToNearestRootAtCaret } from "@lexical/utils";
 import { $createCustomBlockNode } from "@/features/rich-text-editor/custom-block-node";
 import type { Block } from "@/features/blocks/catalog";
 
 function selectText(text: TextNode) {
   text.select(0, text.getTextContentSize());
+}
+
+export function $insertCustomBlock(type: string) {
+  const selection = $getSelection();
+  const range = $isRangeSelection(selection) ? selection : $getRoot().selectEnd();
+  const block = $createCustomBlockNode(type, { empty: true });
+  // Split in the middle of a line, but don't leave blank lines at its edges.
+  $insertNodeToNearestRootAtCaret(block, $caretFromPoint(range.focus, "next"), {
+    removeEmptyDestination: true,
+    $shouldSplit: () => false,
+  });
+  const next = block.getNextSibling();
+  if ($isElementNode(next)) next.selectStart();
+  else block.insertAfter($createParagraphNode()).selectStart();
 }
 
 export function $insertBlock(block: Block) {
@@ -68,7 +85,7 @@ export function $insertBlock(block: Block) {
       });
     }
     node = table;
-  } else node = $createCustomBlockNode(id, { empty: true });
+  } else return $insertCustomBlock(id);
 
   const anchor = selection.anchor.getNode();
   const parent = $isElementNode(anchor) ? anchor : anchor.getParentOrThrow();
@@ -79,13 +96,7 @@ export function $insertBlock(block: Block) {
     top.insertAfter(node);
   } else selection.insertNodes([node]);
 
-  if (
-    id === "divider" ||
-    id === "table" ||
-    !("sample" in block) ||
-    id === "image" ||
-    id === "code"
-  ) {
+  if (id === "divider" || id === "table" || id === "code") {
     const next = node.getNextSibling() ?? node.insertAfter($createParagraphNode());
     if (!text.isAttached()) {
       next.selectStart();

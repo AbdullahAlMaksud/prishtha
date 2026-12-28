@@ -352,10 +352,7 @@ body {
     }
   }
 }
-button,
-input,
-textarea,
-select {
+:is(button, input, textarea, select):not(:where(.custom-block-wrapper *)) {
   font: inherit;
   color: inherit;
 }
@@ -444,24 +441,10 @@ dialog {
   max-height: calc(100dvh - 100px);
   overflow: auto;
 }
-.format-grid,
-.colors {
+.format-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 1px;
-}
-.colors {
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
-  margin-top: 6px;
-}
-.colors span {
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  border: 1px solid var(--line);
 }
 .title::placeholder {
   color: color-mix(in srgb, var(--ink) 68%, var(--paper));
@@ -503,6 +486,13 @@ dialog {
   display: flex;
   flex-direction: column;
   isolation: isolate;
+}
+/* Keep the editable root out of flex layout when focus moves to a toolbar popup. */
+.body:has(> .rich) {
+  display: block;
+}
+.custom-block-wrapper {
+  font: 14px/1.5 "DM Sans Variable", "Bangla Sans", sans-serif;
 }
 .writing,
 .hint,

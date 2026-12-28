@@ -63,6 +63,10 @@ export class CustomBlockNode extends DecoratorNode<React.JSX.Element> {
     return "custom-block";
   }
 
+  isInline(): boolean {
+    return false;
+  }
+
   static clone(node: CustomBlockNode): CustomBlockNode {
     return new CustomBlockNode(node.__blockType, node.__blockData, node.__key);
   }
@@ -225,6 +229,7 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
   nodeKey,
 }) => {
   const [editor] = useLexicalComposerContext();
+  const fieldId = (name: string) => `block-${nodeKey}-${name}`;
   const [isEditing, setIsEditing] = useState(!blockData || Object.keys(blockData).length === 0 || blockData.empty);
   
   // Sketchpad drawing ref & states
@@ -472,19 +477,19 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
         <div className="space-y-3">
           <label className="text-xs font-medium block">Tweet content (Mockup Embed)</label>
           <Input
-            id="tweet-name"
+            id={fieldId("tweet-name")}
             placeholder="Display Name"
             defaultValue={blockData.name || "Antigravity Agent"}
             className="mb-2"
           />
           <Input
-            id="tweet-handle"
+            id={fieldId("tweet-handle")}
             placeholder="Twitter Handle"
             defaultValue={blockData.handle || "@GoogleDeepMind"}
             className="mb-2"
           />
           <Textarea
-            id="tweet-text"
+            id={fieldId("tweet-text")}
             placeholder="Write tweet text..."
             defaultValue={blockData.text || "Pair programming on PrishthaWeb with beautiful floating menus! 🚀✨ #javascript #lexical"}
             className="mb-3"
@@ -492,9 +497,9 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
           <Button
             size="sm"
             onClick={() => {
-              const nameEl = document.getElementById("tweet-name") as HTMLInputElement;
-              const handleEl = document.getElementById("tweet-handle") as HTMLInputElement;
-              const textEl = document.getElementById("tweet-text") as HTMLTextAreaElement;
+              const nameEl = document.getElementById(fieldId("tweet-name")) as HTMLInputElement;
+              const handleEl = document.getElementById(fieldId("tweet-handle")) as HTMLInputElement;
+              const textEl = document.getElementById(fieldId("tweet-text")) as HTMLTextAreaElement;
               updateNodeData({
                 name: nameEl?.value || "Antigravity Agent",
                 handle: handleEl?.value || "@GoogleDeepMind",
@@ -587,25 +592,25 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
         <div className="space-y-3">
           <label className="text-xs font-medium block">Create a Poll</label>
           <Input
-            id="poll-question"
+            id={fieldId("poll-question")}
             placeholder="Poll Question (e.g. Which text editor do you prefer?)"
             defaultValue={blockData.question || ""}
             className="mb-2"
           />
           <Input
-            id="poll-opt1"
+            id={fieldId("poll-opt1")}
             placeholder="Option 1"
             defaultValue={blockData.options?.[0]?.text || ""}
             className="mb-2"
           />
           <Input
-            id="poll-opt2"
+            id={fieldId("poll-opt2")}
             placeholder="Option 2"
             defaultValue={blockData.options?.[1]?.text || ""}
             className="mb-2"
           />
           <Input
-            id="poll-opt3"
+            id={fieldId("poll-opt3")}
             placeholder="Option 3"
             defaultValue={blockData.options?.[2]?.text || ""}
             className="mb-3"
@@ -613,10 +618,10 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
           <Button
             size="sm"
             onClick={() => {
-              const qEl = document.getElementById("poll-question") as HTMLInputElement;
-              const o1El = document.getElementById("poll-opt1") as HTMLInputElement;
-              const o2El = document.getElementById("poll-opt2") as HTMLInputElement;
-              const o3El = document.getElementById("poll-opt3") as HTMLInputElement;
+              const qEl = document.getElementById(fieldId("poll-question")) as HTMLInputElement;
+              const o1El = document.getElementById(fieldId("poll-opt1")) as HTMLInputElement;
+              const o2El = document.getElementById(fieldId("poll-opt2")) as HTMLInputElement;
+              const o3El = document.getElementById(fieldId("poll-opt3")) as HTMLInputElement;
 
               const opts = [];
               if (o1El?.value) opts.push({ text: o1El.value, votes: 0 });
@@ -863,13 +868,13 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
         <div className="space-y-3">
           <label className="text-xs font-medium block">Embed Image</label>
           <Input
-            id="img-url"
+            id={fieldId("img-url")}
             placeholder="Image URL (e.g. https://images.unsplash.com/...)"
             defaultValue={blockData.url || ""}
             className="mb-2"
           />
           <Input
-            id="img-caption"
+            id={fieldId("img-caption")}
             placeholder="Caption / Description"
             defaultValue={blockData.caption || ""}
             className="mb-3"
@@ -877,8 +882,8 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
           <Button
             size="sm"
             onClick={() => {
-              const urlEl = document.getElementById("img-url") as HTMLInputElement;
-              const capEl = document.getElementById("img-caption") as HTMLInputElement;
+              const urlEl = document.getElementById(fieldId("img-url")) as HTMLInputElement;
+              const capEl = document.getElementById(fieldId("img-caption")) as HTMLInputElement;
               // Fallback to random unsplash nature if URL empty
               const url = urlEl?.value || `https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=800&q=80`;
               updateNodeData({
@@ -941,7 +946,7 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
           </div>
           <div className="flex gap-2">
             <Input
-              id="gif-custom-url"
+              id={fieldId("gif-custom-url")}
               placeholder="Or paste custom .gif URL here..."
               defaultValue={blockData.url || ""}
               className="flex-1"
@@ -949,7 +954,7 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
             <Button
               size="sm"
               onClick={() => {
-                const input = document.getElementById("gif-custom-url") as HTMLInputElement;
+                const input = document.getElementById(fieldId("gif-custom-url")) as HTMLInputElement;
                 updateNodeData({ url: input.value });
                 setIsEditing(false);
               }}
@@ -984,13 +989,13 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
         <div className="space-y-3 text-left">
           <label className="text-xs font-medium block">Configure Accordion</label>
           <Input
-            id="col-header"
+            id={fieldId("col-header")}
             placeholder="Accordion Summary Header (e.g. Read details)"
             defaultValue={blockData.header || "Click to expand details"}
             className="mb-2 font-semibold"
           />
           <Textarea
-            id="col-content"
+            id={fieldId("col-content")}
             placeholder="Write collapsible details body content..."
             defaultValue={blockData.content || ""}
             className="mb-3"
@@ -998,8 +1003,8 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
           <Button
             size="sm"
             onClick={() => {
-              const headEl = document.getElementById("col-header") as HTMLInputElement;
-              const conEl = document.getElementById("col-content") as HTMLTextAreaElement;
+              const headEl = document.getElementById(fieldId("col-header")) as HTMLInputElement;
+              const conEl = document.getElementById(fieldId("col-content")) as HTMLTextAreaElement;
               updateNodeData({
                 header: headEl?.value || "Collapsible Header",
                 content: conEl?.value || "Collapsible detailed content.",
@@ -1037,14 +1042,14 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
           <div className="flex gap-2">
             <Input
               type="date"
-              id="date-picker-input"
+              id={fieldId("date-picker-input")}
               defaultValue={blockData.date || today}
               className="flex-1"
             />
             <Button
               size="sm"
               onClick={() => {
-                const picker = document.getElementById("date-picker-input") as HTMLInputElement;
+                const picker = document.getElementById(fieldId("date-picker-input")) as HTMLInputElement;
                 updateNodeData({ date: picker?.value || today });
                 setIsEditing(false);
               }}
@@ -1093,18 +1098,18 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
           <div className="grid grid-cols-2 gap-2 mb-3">
             <div>
               <span className="text-[10px] text-muted-foreground font-semibold">Rows</span>
-              <Input id="table-rows-num" type="number" min="1" max="10" defaultValue={blockData.rows || 3} />
+              <Input id={fieldId("table-rows-num")} type="number" min="1" max="10" defaultValue={blockData.rows || 3} />
             </div>
             <div>
               <span className="text-[10px] text-muted-foreground font-semibold">Columns</span>
-              <Input id="table-cols-num" type="number" min="1" max="10" defaultValue={blockData.cols || 3} />
+              <Input id={fieldId("table-cols-num")} type="number" min="1" max="10" defaultValue={blockData.cols || 3} />
             </div>
           </div>
           <Button
             size="sm"
             onClick={() => {
-              const rEl = document.getElementById("table-rows-num") as HTMLInputElement;
-              const cEl = document.getElementById("table-cols-num") as HTMLInputElement;
+              const rEl = document.getElementById(fieldId("table-rows-num")) as HTMLInputElement;
+              const cEl = document.getElementById(fieldId("table-cols-num")) as HTMLInputElement;
               const rCount = Math.min(10, Math.max(1, Number(rEl?.value || 3)));
               const cCount = Math.min(10, Math.max(1, Number(cEl?.value || 3)));
 
@@ -1188,18 +1193,18 @@ const CustomBlockComponent: React.FC<CustomBlockComponentProps> = ({
           <div className="grid grid-cols-2 gap-2 mb-3">
             <div>
               <span className="text-[10px] text-muted-foreground font-semibold">Left Column Content</span>
-              <Textarea id="col-left-val" defaultValue={blockData.left || ""} placeholder="Left column text..." />
+              <Textarea id={fieldId("col-left-val")} defaultValue={blockData.left || ""} placeholder="Left column text..." />
             </div>
             <div>
               <span className="text-[10px] text-muted-foreground font-semibold">Right Column Content</span>
-              <Textarea id="col-right-val" defaultValue={blockData.right || ""} placeholder="Right column text..." />
+              <Textarea id={fieldId("col-right-val")} defaultValue={blockData.right || ""} placeholder="Right column text..." />
             </div>
           </div>
           <Button
             size="sm"
             onClick={() => {
-              const lEl = document.getElementById("col-left-val") as HTMLTextAreaElement;
-              const rEl = document.getElementById("col-right-val") as HTMLTextAreaElement;
+              const lEl = document.getElementById(fieldId("col-left-val")) as HTMLTextAreaElement;
+              const rEl = document.getElementById(fieldId("col-right-val")) as HTMLTextAreaElement;
               updateNodeData({
                 left: lEl?.value || "",
                 right: rEl?.value || "",
