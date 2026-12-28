@@ -119,7 +119,7 @@ export function Settings({
     return () => document.removeEventListener("fullscreenchange", update);
   }, []);
   return (
-    <>
+    <div className="settings-body">
       <div className="focus-options">
         <div className="focus-heading">
           <button
@@ -306,6 +306,6 @@ export function Settings({
       )}
       <p>Ctrl / ⌘ + Shift + H opens or closes the main menu.</p>
       <p role="status">{offline ? "Ready to write offline" : "Offline cache not ready"}</p>
-    </>
+    </div>
   );
 }

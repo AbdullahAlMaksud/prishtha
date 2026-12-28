@@ -1,11 +1,14 @@
 .vercel
+.vercel.cli*
 .env*
 .next/
 out/
 node_modules/
 .turbo/
 .eslintcache
-output/
-.playwright-cli/
+output
+.playwright-cli
+desktop.ini
+next-env.d.ts
 public/sw.js
 *.tsbuildinfo

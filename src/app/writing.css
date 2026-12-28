@@ -187,6 +187,9 @@
   display: grid;
   place-content: center;
 }
+.format-bar[data-mode="markdown"] .format-separator {
+  flex: 0 0 0;
+}
 .format-separator::before {
   content: "";
   height: 18px;
@@ -494,20 +497,33 @@
   margin-right: auto;
   font-variant-numeric: tabular-nums;
 }
-.table-tools button {
+.table-axis {
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 34px;
-  padding: 0 10px;
   color: var(--accent);
   background: var(--tint);
   border-radius: 9px;
   font-weight: 600;
 }
-.table-tools button:hover {
+.table-tools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.table-tools button:enabled:hover {
   background: var(--accent);
   color: var(--panel);
+}
+@media (max-width: 360px) {
+  .table-tools {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .table-tools button {
+    width: 30px;
+  }
 }
 .table-tools svg {
   width: 15px;

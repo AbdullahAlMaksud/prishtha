@@ -9,16 +9,18 @@ import {
   type SharedDocument,
 } from "./sharing";
 import { localCopy } from "./local-copy";
+import { rememberShare } from "./share-library";
 import type { IDraft } from "./types/document";
 import { Rendered } from "./document";
 
-export function SharePanel({ draft }: { draft: SharedDocument }) {
+export function SharePanel({ draft }: { draft: IDraft }) {
   const [configured, setConfigured] = useState<boolean>();
   const [portable, setPortable] = useState(false);
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/share", { signal: controller.signal, cache: "no-store" })
@@ -33,7 +35,16 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
     setBusy(true);
     setMessage("");
     try {
-      setLink(await createShare(draft, linkOnly));
+      const result = await createShare(draft, linkOnly);
+      const saved = rememberShare(draft, result);
+      setLink(location.origin + "/#" + result.fragment);
+      setNotice(
+        !saved
+          ? "Storage is full or unavailable. Manage this link in My drafts → Shared before leaving this tab."
+          : result.receipt
+            ? "You can stop sharing in My drafts → Shared in this browser."
+            : "Saved in My drafts → Shared. Removing it from the list won’t disable the link."
+      );
       setPortable(linkOnly);
     } catch (error) {
       setMessage(
@@ -71,8 +82,8 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
           {(!link || portable) && (
             <p>
               {configured && !portable
-                ? "Your browser encrypts a copy of the title and document before uploading it to the public shared-documents branch on GitHub. Snapshots cannot be revoked here."
-                : "A link-only copy carries the encrypted document in the URL. Creating this link works without uploading it to GitHub."}
+                ? "Your browser encrypts a copy before uploading it to GitHub. Stopping sharing removes the current file. Git history, cached files and saved copies may remain."
+                : "A link-only copy carries the encrypted document in the URL. It cannot be disabled after you send it."}
             </p>
           )}
           {link ? (
@@ -103,6 +114,7 @@ export function SharePanel({ draft }: { draft: SharedDocument }) {
           )}
         </>
       )}
+      {notice && <p role="status">{notice}</p>}
       {message && <p role="alert">{message}</p>}
       {configured && !link && message && (
         <>
@@ -278,7 +290,9 @@ export function SharedReader({ fragment, copy, warning, close }: ReaderProps) {
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setError("Could not open this document. Check your connection and the complete link.");
+          setError(
+            "Could not open this document. Sharing may have stopped. Check your connection and the complete link."
+          );
       });
     return () => controller.abort();
   }, [target, retry]);

@@ -13,7 +13,9 @@
   border-radius: 50%;
   background: transparent;
   color: var(--ink);
-  transition: color 150ms ease, background-color 150ms ease;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
 }
 .workspace .actions .new-draft svg {
   width: 21px;
@@ -27,6 +29,10 @@
 .workspace nav button.header-action:is(:hover, :focus-visible, [aria-expanded="true"]) {
   background: color-mix(in srgb, var(--accent) 9%, transparent);
   color: var(--accent);
+}
+/* A focused header button can leave its hint directly over the formatting controls. */
+[data-radix-popper-content-wrapper]:has(> .tool-hint) {
+  pointer-events: none;
 }
 /* shadcn portals tooltips to the body, outside the workspace palette. */
 body:has(.workspace.dark) .tool-hint {

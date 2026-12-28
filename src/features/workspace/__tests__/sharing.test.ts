@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { POST, GET } from "@/app/api/share/route";
+import { POST, GET, DELETE } from "@/app/api/share/route";
 import {
   unlockPath,
   compactFragment,
@@ -49,18 +49,19 @@ describe("Read-only links", () => {
         const raw = new TextDecoder().decode(file);
         expect(raw).not.toContain(source.title);
         expect(raw).not.toContain("private passage");
-        return Response.json({}, { status: 201 });
+        return Response.json({ content: { sha: "b".repeat(40) } }, { status: 201 });
       }
       expect(url).toContain("raw.githubusercontent.com/" + repo + "/" + branch + "/documents/");
       return new Response(file);
     });
     vi.stubGlobal("fetch", mock);
-    const link = await createShare(source, false);
-    const fragment = link.split("#")[1];
+    const { fragment, receipt, id: savedId } = await createShare(source, false);
     expect(fragment).toMatch(/^r[A-Za-z0-9_-]{46}$/);
-    expect(link).toBe(origin + "/#" + fragment);
+    expect(receipt).toMatch(/^[a-f0-9]{40}\.[\w-]{43}$/);
+    expect(fragment).not.toContain(receipt);
     const value = await readShare(fragment, signal);
     const id = mock.mock.calls[1][0].split("/documents/")[1].slice(0, -4);
+    expect(savedId).toBe(id);
     expect(id).toMatch(/^\d{4}-\d{2}-\d{2}\/[0-9a-f]{32}$/);
     expect(mock.mock.calls[1][0]).toContain("/documents/" + id + ".bin");
     expect(mock.mock.calls[2][0]).toContain("/documents/" + id + ".bin");
@@ -72,9 +73,44 @@ describe("Read-only links", () => {
     expect(calls).not.toContain(
       Buffer.from(fragment.slice(1), "base64url").subarray(2).toString("base64url")
     );
-    expect(link).not.toContain("test-token");
+    expect(fragment).not.toContain("test-token");
     file[15] ^= 1;
     await expect(readShare(fragment, signal)).rejects.toThrow();
+  });
+  it("only accepts a deletion receipt for its own uploaded file and blob", async () => {
+    vi.stubEnv("PRISHTHA_GITHUB_TOKEN", "test-token");
+    vi.stubEnv("PRISHTHA_SHARE_SECRET", "signing-key");
+    const sha = "a".repeat(40);
+    const github = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ content: { sha } }, { status: 201 }))
+      .mockResolvedValueOnce(new Response("", { status: 409 }))
+      .mockResolvedValueOnce(Response.json({}));
+    vi.stubGlobal("fetch", github);
+    const { sealed } = await seal(source);
+    const reply = await post(sealed, origin, { "x-forwarded-for": "192.0.2.1" });
+    const { id, receipt } = await reply.json();
+    const remove = (path = id, proof = receipt, sender = origin) =>
+      DELETE(
+        new Request(origin + "/api/share", {
+          method: "DELETE",
+          headers: { origin: sender, "x-prishtha-id": path, "x-prishtha-receipt": proof },
+        })
+      );
+    expect((await remove(id, receipt, "https://other.test")).status).toBe(403);
+    expect((await remove("../" + id)).status).toBe(400);
+    expect((await remove(id, "")).status).toBe(400);
+    expect((await remove("2026-01-02/" + "1".repeat(32))).status).toBe(403);
+    expect((await remove(id, "f" + receipt.slice(1))).status).toBe(403);
+    expect(github).toHaveBeenCalledTimes(1);
+    vi.stubEnv("PRISHTHA_GITHUB_TOKEN", "rotated-token");
+    expect((await remove()).status).toBe(502);
+    expect(await (await remove()).json()).toEqual({ removed: true });
+    const [url, init] = github.mock.calls[2];
+    expect(url).toBe(github.mock.calls[0][0]);
+    expect(init?.method).toBe("DELETE");
+    expect(JSON.parse(String(init?.body))).toMatchObject({ branch, sha });
+    expect(JSON.stringify(init)).not.toContain(receipt);
   });
   it("still unlocks links created before separate keys were retired", async () => {
     const key = "A".repeat(46);
@@ -157,9 +193,9 @@ describe("Read-only links", () => {
     vi.stubGlobal("location", { origin });
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const link = await createShare(source, true);
-    expect(link).not.toBe(await createShare(source, true));
-    expect(await readShare(link.split("#read=")[1], signal)).toMatchObject(source);
+    const { fragment } = await createShare(source, true);
+    expect(fragment).not.toBe((await createShare(source, true)).fragment);
+    expect(await readShare(fragment.slice("read=".length), signal)).toMatchObject(source);
     expect(fetchMock).not.toHaveBeenCalled();
     await expect(createShare({ ...source, text: "x".repeat(6000) }, true)).rejects.toThrow(
       "Too large"

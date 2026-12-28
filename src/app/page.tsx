@@ -291,7 +291,7 @@ export default function Home() {
         </div>
       )}
       {panel && (
-        <Panel title={panel} close={close}>
+        <Panel title={panel} close={close} sheet={panel === "My drafts"}>
           {panel === "Share document" && <SharePanel draft={draft} />}
           {panel === "About" && <About />}
           {panel === "Privacy policy" && <PrivacyPolicy />}

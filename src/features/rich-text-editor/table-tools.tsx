@@ -1,35 +1,30 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { HISTORY_PUSH_TAG, type NodeKey } from "lexical";
-import { Plus } from "lucide-react";
+import { HISTORY_PUSH_TAG } from "lexical";
+import { Minus, Plus } from "lucide-react";
 
-import { $activeTable, $extendTable } from "@/features/rich-text-editor/table-actions";
-
-interface IActiveTable {
-  key: NodeKey;
-  rows: number;
-  columns: number;
-}
+import {
+  $extendTable,
+  $removeFromTable,
+  $tableControls,
+} from "@/features/rich-text-editor/table-actions";
+import { ToolButton } from "@/features/workspace/tool-hint";
 
 export function TableTools() {
   const [editor] = useLexicalComposerContext();
-  const [active, setActive] = useState<IActiveTable | null>(null);
+  const [active, setActive] = useState<ReturnType<typeof $tableControls>>(null);
   const tools = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const sync = () => {
-      const next = editor.getEditorState().read(() => {
-        const table = $activeTable();
-        if (!table) return null;
-        return {
-          key: table.getKey(),
-          rows: table.getChildrenSize(),
-          columns: table.getColumnCount(),
-        };
-      });
+      const next = editor.getEditorState().read($tableControls);
       setActive((prev) =>
-        prev?.key === next?.key && prev?.rows === next?.rows && prev?.columns === next?.columns
+        prev?.key === next?.key &&
+        prev?.rows === next?.rows &&
+        prev?.columns === next?.columns &&
+        prev?.canRemoveRow === next?.canRemoveRow &&
+        prev?.canRemoveColumn === next?.canRemoveColumn
           ? prev
           : next
       );
@@ -83,12 +78,24 @@ export function TableTools() {
       <span aria-live="polite" aria-label={`${active.rows} rows, ${active.columns} columns`}>
         {active.rows} × {active.columns}
       </span>
-      <button type="button" aria-label="Add row" onClick={() => add("row")}>
-        <Plus /> Row
-      </button>
-      <button type="button" aria-label="Add column" onClick={() => add("column")}>
-        <Plus /> Column
-      </button>
+      {(["row", "column"] as const).map((axis) => (
+        <div className="table-axis" key={axis}>
+          <ToolButton
+            aria-label={"Remove " + axis}
+            hint={"Remove selected " + axis}
+            disabled={axis === "row" ? !active.canRemoveRow : !active.canRemoveColumn}
+            onClick={() =>
+              editor.update(() => $removeFromTable(active.key, axis), { tag: HISTORY_PUSH_TAG })
+            }
+          >
+            <Minus />
+          </ToolButton>
+          {axis === "row" ? "Row" : "Column"}
+          <ToolButton aria-label={"Add " + axis} onClick={() => add(axis)}>
+            <Plus />
+          </ToolButton>
+        </div>
+      ))}
     </div>
   );
 }

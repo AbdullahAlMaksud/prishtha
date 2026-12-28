@@ -3,10 +3,11 @@ import { X } from "lucide-react";
 
 interface IPanelProps {
   title: string;
+  sheet?: boolean;
   close: () => void;
   children: React.ReactNode;
 }
-export function Panel({ title, close, children }: IPanelProps) {
+export function Panel({ title, close, children, sheet }: IPanelProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
@@ -15,6 +16,7 @@ export function Panel({ title, close, children }: IPanelProps) {
   }, []);
   return (
     <dialog
+      className={sheet ? "draft-sheet" : undefined}
       aria-label={title}
       ref={ref}
       onCancel={close}

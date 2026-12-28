@@ -1,6 +1,7 @@
 @import "./writing.css";
 @import "./menus.css";
 @import "./focus.css";
+@import "./drafts.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 @custom-variant dark (&:is(.dark *));
@@ -149,14 +150,6 @@ html[data-amoled] .loading {
 .workspace > svg.landscape {
   height: clamp(175px, 23.333vw, 40vh);
 }
-dialog:has(.appearance) section > header {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--panel);
-  box-shadow: 0 0 0 10px var(--panel);
-  padding-block: 6px;
-}
 @media (max-width: 750px) {
   .workspace > svg.landscape {
     width: 775px;
@@ -171,8 +164,30 @@ dialog:has(.appearance) section > header {
     right: clamp(-138px, (100vw - 775px) * 0.34, 0px);
   }
 }
-.workspace dialog:has(.appearance) {
+.workspace dialog[open]:has(.settings-body) {
+  --settings-padding: 24px;
   width: min(472px, 94vw);
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: clip;
+}
+dialog section:has(> .settings-body) {
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+}
+dialog section:has(> .settings-body) > header {
+  padding: var(--settings-padding) var(--settings-padding) 16px;
+}
+.settings-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--settings-padding) var(--settings-padding);
 }
 .appearance {
   display: grid;
@@ -250,8 +265,8 @@ dialog:has(.appearance) section > header {
   left: -27%;
 }
 @media (max-width: 430px) {
-  dialog:has(.appearance) section {
-    padding: 16px;
+  .workspace dialog[open]:has(.settings-body) {
+    --settings-padding: 16px;
   }
   .workspace dialog .appearance .swatches button {
     font-size: 11px;
@@ -313,6 +328,9 @@ body {
     }
     :is(dialog, .flyout, .main-menu)::-webkit-scrollbar-track {
       margin: 14px;
+    }
+    .settings-body::-webkit-scrollbar-track {
+      margin-bottom: 14px;
     }
     *::-webkit-scrollbar-thumb {
       min-height: 32px;
@@ -768,33 +786,6 @@ dialog textarea {
 }
 .workspace dialog button.primary:hover {
   opacity: 0.9;
-}
-.file {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.file[aria-current="true"] {
-  color: var(--accent);
-}
-.workspace dialog .file button:first-child {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  text-align: left;
-  flex: 1;
-  height: auto;
-  padding: 8px;
-}
-.file strong {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  font-weight: 500;
-}
-.file small {
-  color: var(--muted);
 }
 .sample {
   max-height: 24vh;

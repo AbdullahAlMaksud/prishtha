@@ -1,5 +1,5 @@
-import { branch, fileId, maxBytes, repo } from "@/features/workspace/sharing";
-import { randomUUID } from "node:crypto";
+import { branch, fileId, idPattern, maxBytes, repo } from "@/features/workspace/sharing";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 export const maxDuration = 30;
 const uploadDay = new Intl.DateTimeFormat("sv-SE", {
@@ -23,12 +23,65 @@ export function GET() {
   return respond({ configured: !!token() });
 }
 
-export async function POST(request: Request) {
+function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   const host = request.headers.get("host") || new URL(request.url).host;
   const protocol =
     request.headers.get("x-forwarded-proto") || new URL(request.url).protocol.slice(0, -1);
-  if (origin !== protocol + "://" + host) return respond({ error: "Invalid origin." }, 403);
+  return origin === protocol + "://" + host;
+}
+
+const contentsUrl = (id: string) =>
+  "https://api.github.com/repos/" + repo + "/contents/documents/" + id + ".bin";
+
+// Only the successful uploader receives this receipt. The reader URL has no delete authority.
+function signReceipt(id: string, sha: string, key: string) {
+  return createHmac("sha256", process.env.PRISHTHA_SHARE_SECRET?.trim() || key)
+    .update(["prishtha/delete/v1", repo, branch, id, sha].join("\n"))
+    .digest("base64url");
+}
+
+async function writeSnapshot(key: string, id: string, method: "PUT" | "DELETE", body: object) {
+  return fetch(contentsUrl(id), {
+    method,
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(22000),
+    headers: {
+      Authorization: "Bearer " + key,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json",
+      "User-Agent": "Prishtha",
+    },
+    body: JSON.stringify({ branch, ...body }),
+  });
+}
+
+export async function DELETE(request: Request) {
+  if (!sameOrigin(request)) return respond({ error: "Invalid origin." }, 403);
+  const key = token();
+  if (!key) return respond({ error: "GitHub sharing is unavailable." }, 503);
+  const id = request.headers.get("x-prishtha-id") || "";
+  const receipt = request.headers.get("x-prishtha-receipt") || "";
+  if (!idPattern.test(id) || !id.includes("/") || !/^[a-f0-9]{40}\.[\w-]{43}$/.test(receipt))
+    return respond({ error: "Invalid share details." }, 400);
+  const [sha, signature] = receipt.split(".");
+  if (!timingSafeEqual(Buffer.from(signature), Buffer.from(signReceipt(id, sha, key))))
+    return respond({ error: "Could not verify ownership of this link." }, 403);
+  try {
+    const response = await writeSnapshot(key, id, "DELETE", {
+      sha,
+      message: "Remove shared document snapshot [skip ci]",
+    });
+    if (response.status === 200) return respond({ removed: true });
+  } catch {
+    // Keep the local receipt when deletion is unconfirmed.
+  }
+  return respond({ error: "Could not confirm removal. Please try again." }, 502);
+}
+
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) return respond({ error: "Invalid origin." }, 403);
   const key = token();
   if (!key)
     return respond({ error: "GitHub sharing is not configured. Choose a link-only copy." }, 503);
@@ -54,26 +107,16 @@ export async function POST(request: Request) {
   uploads.set(ip, count + 1);
   const name = locator ? await fileId(locator) : randomUUID().replaceAll("-", "");
   const id = uploadDay.format(now) + "/" + name;
-  const url = "https://api.github.com/repos/" + repo + "/contents/documents/" + id + ".bin";
   try {
-    const response = await fetch(url, {
-      method: "PUT",
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(22000),
-      headers: {
-        Authorization: "Bearer " + key,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json",
-        "User-Agent": "Prishtha",
-      },
-      body: JSON.stringify({
-        branch,
-        message: "Store encrypted document snapshot [skip ci]",
-        content: Buffer.from(bytes).toString("base64"),
-      }),
+    const response = await writeSnapshot(key, id, "PUT", {
+      message: "Store encrypted document snapshot [skip ci]",
+      content: Buffer.from(bytes).toString("base64"),
     });
-    if (response.status === 201) return respond({ id }, 201);
+    if (response.status === 201) {
+      const sha = (await response.json()).content?.sha;
+      if (typeof sha !== "string" || !/^[a-f0-9]{40}$/.test(sha)) return respond({ id }, 201);
+      return respond({ id, receipt: sha + "." + signReceipt(id, sha, key) }, 201);
+    }
     // Classify errors without logging response bodies, credentials or document data.
     const reason = await response
       .json()

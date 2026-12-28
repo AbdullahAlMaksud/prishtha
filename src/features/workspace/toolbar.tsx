@@ -78,6 +78,9 @@ export function Toolbar({
 
   return (
     <nav className="actions" aria-label="Writing tools">
+      <ToolButton className="header-action new-draft" aria-label="New draft" onClick={create}>
+        <Plus />
+      </ToolButton>
       <ToolButton
         className="header-action"
         aria-label="My drafts"
@@ -85,9 +88,6 @@ export function Toolbar({
         onClick={() => show("My drafts")}
       >
         <List />
-      </ToolButton>
-      <ToolButton className="header-action new-draft" aria-label="New draft" onClick={create}>
-        <Plus />
       </ToolButton>
       <Menu.Root open={open} onOpenChange={setOpen} modal={false}>
         <ToolHint label="Main menu">

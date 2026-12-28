@@ -49,7 +49,8 @@ export function About() {
       <p>
         Share document creates a read-only snapshot. Send the complete link so the reader can open
         it in one click. Edit a copy creates a separate draft in the reader’s browser. To share a
-        later version, create a new link. Keep a downloaded copy of important work.
+        later version, create a new link. Open My drafts → Shared to manage links created in this
+        browser.
       </p>
     </div>
   );
@@ -76,13 +77,16 @@ export function PrivacyPolicy() {
         Only an explicit upload sends a snapshot. The browser encrypts the title and document,
         including rich content, before our server saves the encrypted file to the public
         shared-documents branch on GitHub in daily folders (Dhaka time). File sizes and commit times
-        are public. Git history may retain the snapshot indefinitely. Removing your local draft does
-        not revoke a link.
+        are public. This browser saves new links and removal permissions under My drafts → Shared.
+        Stop sharing removes the current uploaded file. Git history, caches and saved copies may
+        retain it. Deleting a draft leaves its links active. Clearing site data loses your removal
+        permissions.
       </p>
       <p>
         The link contains the decryption key after #. A link-only copy also contains the document
-        there. Anyone with the full link can read, save and forward it. Links may remain in browser
-        history, clipboard managers and messaging apps. Avoid sharing confidential data.
+        there and cannot be disabled. Anyone with the full link can read, save and forward it. Links
+        may remain in browser history, clipboard managers and messaging apps. Avoid sharing
+        confidential data.
       </p>
       <strong>Other services</strong>
       <p>

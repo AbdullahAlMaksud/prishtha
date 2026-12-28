@@ -250,6 +250,7 @@ export function Format({ mode, editor, defaultSize, markdown, collapsed, toggle 
         } as React.CSSProperties
       }
       className={"format-bar" + (collapsed ? " collapsed" : "")}
+      data-mode={mode}
       aria-label={rich ? "Rich text formatting" : "Markdown formatting"}
       onMouseDown={(e) => {
         if ((e.target as Element).closest("button")) e.preventDefault();

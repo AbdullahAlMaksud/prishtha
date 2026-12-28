@@ -18,6 +18,7 @@ yarn-error.log*
 .pnpm-debug.log*
 .env*
 .vercel
+.vercel.cli*
 *.tsbuildinfo
 next-env.d.ts
 /public/sw.js

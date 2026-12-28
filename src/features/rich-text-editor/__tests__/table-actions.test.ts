@@ -1,17 +1,23 @@
-import { TableCellNode, TableNode, TableRowNode } from "@lexical/table";
+import { $createTableSelectionFrom, TableCellNode, TableNode, TableRowNode } from "@lexical/table";
 import {
   $createParagraphNode,
   $createTextNode,
   $getRoot,
   $getSelection,
   $isRangeSelection,
+  $setSelection,
   createEditor,
 } from "lexical";
 import { describe, expect, it } from "vitest";
 
 import { blocks } from "@/features/blocks/catalog";
 import { $insertBlock } from "@/features/rich-text-editor/insert-block";
-import { $activeTable, $extendTable } from "@/features/rich-text-editor/table-actions";
+import {
+  $activeTable,
+  $extendTable,
+  $removeFromTable,
+  $tableControls,
+} from "@/features/rich-text-editor/table-actions";
 
 const tableBlock = blocks.find((block) => block.id === "table")!;
 
@@ -83,6 +89,65 @@ describe("Rich text tables", () => {
         ["", "", ""],
       ]);
       expect($activeTable()?.getKey()).toBe(table.getKey());
+    });
+  });
+
+  it("removes the selected middle row and column without touching their neighbours", () => {
+    editTable((table) => {
+      const key = table.getKey();
+      $extendTable(key, "row");
+      $extendTable(key, "column");
+      const rows = table.getChildren<TableRowNode>();
+      rows.forEach((row, y) =>
+        row
+          .getChildren<TableCellNode>()
+          .forEach((cell, x) => cell.selectStart().insertText(String(y) + x))
+      );
+      rows[1].selectStart();
+      $removeFromTable(key, "row");
+      expect($cells(table)).toEqual([
+        ["00", "01", "02"],
+        ["20", "21", "22"],
+      ]);
+      rows[2].getChildren()[1].selectStart();
+      $removeFromTable(key, "column");
+      expect($cells(table)).toEqual([
+        ["00", "02"],
+        ["20", "22"],
+      ]);
+      expect($activeTable()?.getKey()).toBe(key);
+    });
+  });
+
+  it("protects the last row and column and ignores a stale table key", () => {
+    editTable((table) => {
+      const key = table.getKey();
+      $removeFromTable("stale", "row");
+      expect(table.getChildrenSize()).toBe(2);
+      table.selectStart().insertText("Keep");
+      table.selectEnd();
+      $removeFromTable(key, "column");
+      $removeFromTable(key, "row");
+      expect($tableControls()).toMatchObject({ canRemoveRow: false, canRemoveColumn: false });
+      $removeFromTable(key, "row");
+      $removeFromTable(key, "column");
+      expect($cells(table)).toEqual([["Keep"]]);
+      expect(table.isAttached()).toBe(true);
+    });
+  });
+
+  it("allows removing several cells' columns but never the whole table", () => {
+    editTable((table) => {
+      const key = table.getKey();
+      $extendTable(key, "column");
+      const [first, last] = table.getChildren<TableRowNode>();
+      const anchor = first.getFirstChildOrThrow<TableCellNode>();
+      const focus = last.getChildren<TableCellNode>()[1];
+      $setSelection($createTableSelectionFrom(table, anchor, focus));
+      expect($tableControls()).toMatchObject({ canRemoveRow: false, canRemoveColumn: true });
+      $removeFromTable(key, "row");
+      $removeFromTable(key, "column");
+      expect($cells(table)).toEqual([[""], [""]]);
     });
   });
 

@@ -4,7 +4,7 @@ export const repo = "AbdullahAlMaksud/prishtha";
 export const branch = "shared-documents";
 export const maxBytes = 512 * 1024;
 // Legacy links refer to files directly under documents/.
-const idPattern = /^(?:\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\/)?[a-f0-9]{32}$/;
+export const idPattern = /^(?:\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])\/)?[a-f0-9]{32}$/;
 export type SharedDocument = Pick<IDraft, "title" | "mode" | "text" | "rich">;
 
 function encode(bytes: Uint8Array) {
@@ -105,12 +105,18 @@ export async function seal({ title, mode, text, rich }: SharedDocument) {
   return { sealed, secret: encode(new Uint8Array(await crypto.subtle.exportKey("raw", key))) };
 }
 
-export async function createShare(draft: SharedDocument, portable: boolean) {
+export interface IShareLink {
+  fragment: string;
+  id?: string;
+  receipt?: string;
+}
+
+export async function createShare(draft: SharedDocument, portable: boolean): Promise<IShareLink> {
   const { sealed, secret } = await seal(draft);
   if (portable) {
     if (sealed.length > 5600)
       throw Error("Too large for a link-only copy. Use GitHub sharing or download the file.");
-    return location.origin + "/#read=~" + encode(sealed) + "." + secret;
+    return { fragment: "read=~" + encode(sealed) + "." + secret };
   }
   const token = await locator(secret);
   const response = await fetch("/api/share", {
@@ -128,7 +134,7 @@ export async function createShare(draft: SharedDocument, portable: boolean) {
     id && id === (await fileId(token))
       ? pack(day, "", secret)
       : compactFragment(data.id + "." + secret);
-  return location.origin + "/#" + fragment;
+  return { fragment, id: data.id, receipt: data.receipt };
 }
 
 export async function readShare(fragment: string, signal: AbortSignal): Promise<SharedDocument> {
@@ -142,7 +148,8 @@ export async function readShare(fragment: string, signal: AbortSignal): Promise<
     if (!idPattern.test(id)) throw Error("Invalid document link.");
     const url =
       "https://raw.githubusercontent.com/" + repo + "/" + branch + "/documents/" + id + ".bin";
-    const response = await fetch(url, {
+    // Request a fresh branch lookup so an earlier read is not reused after removal.
+    const response = await fetch(url + "?t=" + Date.now(), {
       signal,
       referrerPolicy: "no-referrer",
       cache: "no-store",
